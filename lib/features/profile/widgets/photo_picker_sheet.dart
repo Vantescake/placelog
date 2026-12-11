@@ -13,6 +13,10 @@ class PhotoPickerSheet extends StatefulWidget {
 
   const PhotoPickerSheet({super.key, this.currentUrl});
 
+  /// Результат «Завантажити з пристрою»: профіль відкриє вибір файлу
+  /// й завантажить фото у хмарне сховище.
+  static const uploadFromDevice = 'upload-from-device';
+
   /// Набір готових зображень з відомими HTTPS-посиланнями.
   static const presets = [
     'https://picsum.photos/id/64/300/300',
@@ -86,6 +90,15 @@ class _PhotoPickerSheetState extends State<PhotoPickerSheet> {
               const Text('Фото профілю', style: AppText.section),
               const SizedBox(height: 16),
               Center(child: ProfilePhoto(url: _selected, size: 96)),
+              const SizedBox(height: 16),
+              AppButton.outlined(
+                text: 'Завантажити з пристрою',
+                icon: Icons.file_upload_outlined,
+                onPressed: () =>
+                    Navigator.pop(context, PhotoPickerSheet.uploadFromDevice),
+              ),
+              const SizedBox(height: 8),
+              const Text('або виберіть готове фото:', style: AppText.label),
               const SizedBox(height: 16),
               GridView.count(
                 crossAxisCount: 6,
@@ -165,9 +178,13 @@ class ProfilePhoto extends StatelessWidget {
         shape: BoxShape.circle,
         border: Border.all(color: AppColors.border),
       ),
-      child: fallback ??
-          Icon(Icons.person_outline,
-              size: size * 0.45, color: AppColors.textSecondary),
+      child:
+          fallback ??
+          Icon(
+            Icons.person_outline,
+            size: size * 0.45,
+            color: AppColors.textSecondary,
+          ),
     );
     if (url == null || url!.isEmpty) return placeholder;
 

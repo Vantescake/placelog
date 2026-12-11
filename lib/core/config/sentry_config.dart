@@ -7,7 +7,8 @@
 abstract final class SentryConfig {
   static const dsn = String.fromEnvironment(
     'SENTRY_DSN',
-    defaultValue: 'https://88f28742ddace729a2593cd9ffbbbad7'
+    defaultValue:
+        'https://88f28742ddace729a2593cd9ffbbbad7'
         '@o4512384004718592.ingest.de.sentry.io/4512384231800912',
   );
 

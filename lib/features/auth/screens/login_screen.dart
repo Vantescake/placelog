@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/routes/app_routes.dart';
-import '../../../core/services/app_services.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/validation/validators.dart';
@@ -11,23 +11,37 @@ import '../../../core/widgets/auth_footer_link.dart';
 import '../../../core/widgets/full_height_scroll.dart';
 import '../../../core/widgets/message_banner.dart';
 import '../../../data/auth/auth_repository.dart';
+import '../bloc/login_bloc.dart';
 
-/// Вхід
-class LoginScreen extends StatefulWidget {
+/// M1 · Вхід (FR-02, FR-03).
+///
+/// LoginBloc створюється разом з екраном і отримує [AuthRepository]
+/// з RepositoryProvider. Після успішного входу AuthBloc отримає
+/// користувача, і AuthGate покаже головну.
+class LoginScreen extends StatelessWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (context) => LoginBloc(context.read<AuthRepository>()),
+      child: const _LoginView(),
+    );
+  }
 }
 
-class _LoginScreenState extends State<LoginScreen> {
+class _LoginView extends StatefulWidget {
+  const _LoginView();
+
+  @override
+  State<_LoginView> createState() => _LoginViewState();
+}
+
+class _LoginViewState extends State<_LoginView> {
   // Ключ створюється один раз у State, а не в build().
   final _formKey = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
-
-  bool _loading = false;
-  String? _error;
 
   @override
   void dispose() {
@@ -36,29 +50,19 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  Future<void> _submit() async {
+  void _submit() {
     if (!_formKey.currentState!.validate()) return;
-
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      await AppServices.auth.signIn(
-        email: _email.text.trim(),
-        password: _password.text,
-      );
-      await AppServices.analytics.logLogin();
-      // AuthGate сам покаже головну, щойно Firebase повідомить про вхід.
-    } on AuthFailure catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
+    context.read<LoginBloc>().add(
+      LoginSubmitted(email: _email.text.trim(), password: _password.text),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    // watch: екран перебудовується при кожній зміні стану LoginBloc.
+    final state = context.watch<LoginBloc>().state;
+    final loading = state is LoginLoading;
+
     return Scaffold(
       body: SafeArea(
         child: Form(
@@ -98,7 +102,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   textInputAction: TextInputAction.next,
                   autofillHints: const [AutofillHints.email],
                   validator: Validators.email,
-                  enabled: !_loading,
+                  enabled: !loading,
                 ),
                 const SizedBox(height: 16),
                 AppTextField(
@@ -108,7 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   textInputAction: TextInputAction.done,
                   autofillHints: const [AutofillHints.password],
                   validator: Validators.requiredPassword,
-                  enabled: !_loading,
+                  enabled: !loading,
                   onSubmitted: (_) => _submit(),
                 ),
                 const SizedBox(height: 16),
@@ -121,13 +125,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 const SizedBox(height: 16),
-                if (_error != null) ...[
-                  MessageBanner.error(_error!),
+                if (state is LoginFailure) ...[
+                  MessageBanner.error(state.message),
                   const SizedBox(height: 16),
                 ],
                 AppButton(
                   text: 'Увійти',
-                  isLoading: _loading,
+                  isLoading: loading,
                   onPressed: _submit,
                 ),
                 const Spacer(),

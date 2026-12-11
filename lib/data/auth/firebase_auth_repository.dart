@@ -7,7 +7,7 @@ class FirebaseAuthRepository implements AuthRepository {
   final FirebaseAuth _auth;
 
   FirebaseAuthRepository({FirebaseAuth? auth})
-      : _auth = auth ?? FirebaseAuth.instance;
+    : _auth = auth ?? FirebaseAuth.instance;
 
   @override
   Stream<AppUser?> authStateChanges() =>
@@ -24,23 +24,22 @@ class FirebaseAuthRepository implements AuthRepository {
     required String name,
     required String email,
     required String password,
-  }) =>
-      _guard(() async {
-        final credential = await _auth.createUserWithEmailAndPassword(
-          email: email,
-          password: password,
-        );
-        await credential.user!.updateDisplayName(name);
-        // userChanges() повідомить екрани про нове ім'я.
-        await credential.user!.reload();
-      });
+  }) => _guard(() async {
+    final credential = await _auth.createUserWithEmailAndPassword(
+      email: email,
+      password: password,
+    );
+    await credential.user!.updateDisplayName(name);
+    // userChanges() повідомить екрани про нове ім'я.
+    await credential.user!.reload();
+  });
 
   @override
   Future<void> signIn({required String email, required String password}) =>
-      _guard(() => _auth.signInWithEmailAndPassword(
-            email: email,
-            password: password,
-          ));
+      _guard(
+        () =>
+            _auth.signInWithEmailAndPassword(email: email, password: password),
+      );
 
   @override
   Future<void> signOut() => _guard(_auth.signOut);
@@ -62,27 +61,26 @@ class FirebaseAuthRepository implements AuthRepository {
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
-  }) =>
-      _guard(() async {
-        final user = _requireUser();
-        final credential = EmailAuthProvider.credential(
-          email: user.email!,
-          password: currentPassword,
+  }) => _guard(() async {
+    final user = _requireUser();
+    final credential = EmailAuthProvider.credential(
+      email: user.email!,
+      password: currentPassword,
+    );
+    try {
+      await user.reauthenticateWithCredential(credential);
+    } on FirebaseAuthException catch (e) {
+      // Тут «неправильні облікові дані» означають саме поточний пароль.
+      if (e.code == 'invalid-credential' || e.code == 'wrong-password') {
+        throw const AuthFailure(
+          'wrong-password',
+          'Поточний пароль неправильний.',
         );
-        try {
-          await user.reauthenticateWithCredential(credential);
-        } on FirebaseAuthException catch (e) {
-          // Тут «неправильні облікові дані» означають саме поточний пароль.
-          if (e.code == 'invalid-credential' || e.code == 'wrong-password') {
-            throw const AuthFailure(
-              'wrong-password',
-              'Поточний пароль неправильний.',
-            );
-          }
-          rethrow;
-        }
-        await user.updatePassword(newPassword);
-      });
+      }
+      rethrow;
+    }
+    await user.updatePassword(newPassword);
+  });
 
   User _requireUser() {
     final user = _auth.currentUser;
@@ -107,29 +105,28 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   static String messageFor(String code) => switch (code) {
-        'invalid-email' => 'Некоректний формат електронної пошти.',
-        'user-disabled' => 'Цей акаунт заблоковано.',
-        'user-not-found' ||
-        'wrong-password' ||
-        'invalid-credential' =>
-          'Не вдалося увійти. Перевірте email і пароль.',
-        'email-already-in-use' => 'Акаунт із такою поштою вже існує.',
-        'weak-password' => 'Пароль надто простий: мінімум 6 символів.',
-        'too-many-requests' =>
-          'Забагато спроб. Зачекайте кілька хвилин і спробуйте знову.',
-        'network-request-failed' =>
-          'Немає з’єднання з інтернетом. Перевірте мережу.',
-        'requires-recent-login' =>
-          'З міркувань безпеки увійдіть знову, а потім змініть пароль.',
-        'operation-not-allowed' =>
-          'Вхід за email і паролем вимкнено в налаштуваннях Firebase.',
-        _ => 'Сталася помилка. Спробуйте ще раз.',
-      };
+    'invalid-email' => 'Некоректний формат електронної пошти.',
+    'user-disabled' => 'Цей акаунт заблоковано.',
+    'user-not-found' ||
+    'wrong-password' ||
+    'invalid-credential' => 'Не вдалося увійти. Перевірте email і пароль.',
+    'email-already-in-use' => 'Акаунт із такою поштою вже існує.',
+    'weak-password' => 'Пароль надто простий: мінімум 6 символів.',
+    'too-many-requests' =>
+      'Забагато спроб. Зачекайте кілька хвилин і спробуйте знову.',
+    'network-request-failed' =>
+      'Немає з’єднання з інтернетом. Перевірте мережу.',
+    'requires-recent-login' =>
+      'З міркувань безпеки увійдіть знову, а потім змініть пароль.',
+    'operation-not-allowed' =>
+      'Вхід за email і паролем вимкнено в налаштуваннях Firebase.',
+    _ => 'Сталася помилка. Спробуйте ще раз.',
+  };
 
   static AppUser _toAppUser(User user) => AppUser(
-        uid: user.uid,
-        email: user.email ?? '',
-        name: user.displayName ?? '',
-        photoUrl: user.photoURL,
-      );
+    uid: user.uid,
+    email: user.email ?? '',
+    name: user.displayName ?? '',
+    photoUrl: user.photoURL,
+  );
 }

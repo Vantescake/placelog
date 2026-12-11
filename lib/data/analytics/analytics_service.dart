@@ -13,8 +13,8 @@ class AnalyticsService {
 
   /// Спостерігач Navigator: реєструє screen_view для іменованих маршрутів.
   List<NavigatorObserver> get navigatorObservers => [
-        if (_analytics != null) FirebaseAnalyticsObserver(analytics: _analytics),
-      ];
+    if (_analytics != null) FirebaseAnalyticsObserver(analytics: _analytics),
+  ];
 
   Future<void> logScreen(String name) async =>
       _analytics?.logScreenView(screenName: name);

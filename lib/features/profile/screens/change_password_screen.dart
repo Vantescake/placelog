@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/services/app_services.dart';
 import '../../../core/theme/app_theme.dart';
@@ -11,7 +12,7 @@ import '../../../core/widgets/message_banner.dart';
 import '../../../core/widgets/password_strength_bar.dart';
 import '../../../data/auth/auth_repository.dart';
 
-/// M9 · Зміна пароля
+/// Зміна пароля
 class ChangePasswordScreen extends StatefulWidget {
   const ChangePasswordScreen({super.key});
 
@@ -44,7 +45,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       _failure = null;
     });
     try {
-      await AppServices.auth.changePassword(
+      await context.read<AuthRepository>().changePassword(
         currentPassword: _current.text,
         newPassword: _new.text,
       );
@@ -60,7 +61,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   /// Для requires-recent-login: вийти, щоб увійти знову з новим сеансом.
   Future<void> _signInAgain() async {
-    await AppServices.auth.signOut();
+    await context.read<AuthRepository>().signOut();
     if (mounted) Navigator.popUntil(context, (route) => route.isFirst);
   }
 

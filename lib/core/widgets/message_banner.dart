@@ -19,9 +19,9 @@ class MessageBanner extends StatelessWidget {
   }) : isError = true;
 
   const MessageBanner.success(this.message, {super.key})
-      : isError = false,
-        actionText = null,
-        onAction = null;
+    : isError = false,
+      actionText = null,
+      onAction = null;
 
   @override
   Widget build(BuildContext context) {

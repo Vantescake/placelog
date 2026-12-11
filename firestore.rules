@@ -1,0 +1,40 @@
+rules_version = '2';
+
+// Правила доступу Cloud Firestore для PlaceLog.
+//
+// Структура:
+//   users/{uid}                    — профіль (ім'я, email, місто, фото)
+//   users/{uid}/places/{placeId}   — відвідані заклади користувача
+//
+// PlaceLog — особистий каталог, тому читати й змінювати дані може лише
+// їхній власник: uid користувача з Firebase Authentication має збігатися
+// з {uid} у шляху. Неавтентифіковані запити заборонені повністю.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // Перевірка вмісту закладу на сервері (дублює валідацію форми).
+    function isValidPlace() {
+      let d = request.resource.data;
+      return d.name is string && d.name.size() >= 2 && d.name.size() <= 80
+        && d.address is string && d.address.size() <= 120
+        && d.category in ['cafe', 'restaurant', 'bar', 'pizzeria', 'sushi', 'other']
+        && d.rating is int && d.rating >= 1 && d.rating <= 5
+        && d.visitDate is timestamp
+        && d.notes is string && d.notes.size() <= 1000
+        && d.photos is list && d.photos.size() <= 10;
+    }
+
+    match /users/{uid} {
+      allow read, write: if isOwner(uid);
+
+      match /places/{placeId} {
+        allow read, delete: if isOwner(uid);
+        allow create, update: if isOwner(uid) && isValidPlace();
+      }
+    }
+  }
+}

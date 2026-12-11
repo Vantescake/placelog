@@ -49,8 +49,9 @@ class AppBottomNav extends StatelessWidget {
 
   Widget _buildItem(int index) {
     final (icon, label) = _items[index];
-    final color =
-        index == currentIndex ? AppColors.accent : AppColors.textSecondary;
+    final color = index == currentIndex
+        ? AppColors.accent
+        : AppColors.textSecondary;
 
     return InkResponse(
       onTap: () => onTap(index),

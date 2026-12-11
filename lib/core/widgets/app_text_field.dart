@@ -20,6 +20,9 @@ class AppTextField extends StatefulWidget {
   final FormFieldValidator<String>? validator;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final IconData? prefixIcon;
+  final int maxLines;
+  final int? maxLength;
 
   const AppTextField({
     super.key,
@@ -35,6 +38,9 @@ class AppTextField extends StatefulWidget {
     this.validator,
     this.onChanged,
     this.onSubmitted,
+    this.prefixIcon,
+    this.maxLines = 1,
+    this.maxLength,
   });
 
   @override
@@ -47,9 +53,9 @@ class _AppTextFieldState extends State<AppTextField> {
   @override
   Widget build(BuildContext context) {
     OutlineInputBorder border(Color color) => OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: color),
-        );
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: color),
+    );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -61,6 +67,9 @@ class _AppTextFieldState extends State<AppTextField> {
           initialValue: widget.controller == null ? widget.initialValue : null,
           enabled: widget.enabled,
           obscureText: _obscured,
+          maxLines: widget.isPassword ? 1 : widget.maxLines,
+          minLines: widget.maxLines > 1 ? widget.maxLines : null,
+          maxLength: widget.maxLength,
           obscuringCharacter: '•',
           keyboardType: widget.keyboardType,
           textInputAction: widget.textInputAction,
@@ -74,11 +83,25 @@ class _AppTextFieldState extends State<AppTextField> {
             hintStyle: AppText.input.copyWith(color: AppColors.textSecondary),
             errorStyle: const TextStyle(fontSize: 13, color: AppColors.accent),
             errorMaxLines: 2,
+            counterText: '',
+            prefixIcon: widget.prefixIcon == null
+                ? null
+                : Padding(
+                    padding: const EdgeInsets.only(left: 14, right: 8),
+                    child: Icon(
+                      widget.prefixIcon,
+                      size: 20,
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+            prefixIconConstraints: const BoxConstraints(minWidth: 0),
             filled: true,
             fillColor: AppColors.surface,
             isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 16,
+            ),
             enabledBorder: border(AppColors.border),
             disabledBorder: border(AppColors.border),
             focusedBorder: border(AppColors.accent),

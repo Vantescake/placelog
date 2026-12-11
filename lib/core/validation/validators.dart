@@ -36,12 +36,13 @@ abstract final class Validators {
   }
 
   /// Повтор пароля має збігатися з [original].
-  static String? Function(String?) confirmPassword(String Function() original) =>
-      (value) {
-        if ((value ?? '').isEmpty) return 'Повторіть пароль.';
-        if (value != original()) return 'Паролі не збігаються.';
-        return null;
-      };
+  static String? Function(String?) confirmPassword(
+    String Function() original,
+  ) => (value) {
+    if ((value ?? '').isEmpty) return 'Повторіть пароль.';
+    if (value != original()) return 'Паролі не збігаються.';
+    return null;
+  };
 
   static String? httpsUrl(String? value) {
     final uri = Uri.tryParse(value?.trim() ?? '');

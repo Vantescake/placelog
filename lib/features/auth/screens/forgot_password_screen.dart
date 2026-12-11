@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../core/services/app_services.dart';
 import '../../../core/theme/app_colors.dart';
@@ -41,7 +42,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       _error = null;
     });
     try {
-      await AppServices.auth.sendPasswordReset(email: email);
+      await context.read<AuthRepository>().sendPasswordReset(email: email);
       await AppServices.analytics.logEvent('password_reset_requested');
       if (mounted) setState(() => _sentTo = email);
     } on AuthFailure catch (e) {

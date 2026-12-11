@@ -1,5 +1,3 @@
-// Налаштування Firebase для веб-застосунку PlaceLog.
-// Значення взято з Firebase Console → Project settings → Your apps (Web).
 import 'package:firebase_core/firebase_core.dart' show FirebaseOptions;
 import 'package:flutter/foundation.dart' show defaultTargetPlatform, kIsWeb;
 

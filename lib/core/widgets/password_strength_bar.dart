@@ -19,8 +19,13 @@ class PasswordStrengthBar extends StatelessWidget {
     return score.clamp(1, 4);
   }
 
-  static const _labels = ['', 'Слабкий пароль', 'Надійний пароль',
-    'Надійний пароль', 'Дуже надійний пароль'];
+  static const _labels = [
+    '',
+    'Слабкий пароль',
+    'Надійний пароль',
+    'Надійний пароль',
+    'Дуже надійний пароль',
+  ];
 
   @override
   Widget build(BuildContext context) {

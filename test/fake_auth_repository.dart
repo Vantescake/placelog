@@ -6,6 +6,7 @@ import 'package:placelog/data/auth/auth_repository.dart';
 class FakeAuthRepository implements AuthRepository {
   final _controller = StreamController<AppUser?>.broadcast();
   final Map<String, String> _passwords = {};
+  final Map<String, String> _names = {};
   AppUser? _user;
 
   /// Якщо задано, наступний виклик кине цю помилку.
@@ -44,6 +45,7 @@ class FakeAuthRepository implements AuthRepository {
       );
     }
     _passwords[email] = password;
+    _names[email] = name;
     _user = AppUser(uid: email, email: email, name: name);
     _emit();
   }
@@ -57,7 +59,7 @@ class FakeAuthRepository implements AuthRepository {
         'Не вдалося увійти. Перевірте email і пароль.',
       );
     }
-    _user = AppUser(uid: email, email: email, name: '');
+    _user = AppUser(uid: email, email: email, name: _names[email] ?? '');
     _emit();
   }
 
@@ -80,6 +82,7 @@ class FakeAuthRepository implements AuthRepository {
       name: name ?? user.name,
       photoUrl: photoUrl ?? user.photoUrl,
     );
+    _names[user.email] = _user!.name;
     _emit();
   }
 
@@ -91,7 +94,10 @@ class FakeAuthRepository implements AuthRepository {
     await _maybeFail();
     final email = _user!.email;
     if (_passwords[email] != currentPassword) {
-      throw const AuthFailure('wrong-password', 'Поточний пароль неправильний.');
+      throw const AuthFailure(
+        'wrong-password',
+        'Поточний пароль неправильний.',
+      );
     }
     _passwords[email] = newPassword;
   }

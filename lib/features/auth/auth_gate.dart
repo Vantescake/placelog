@@ -1,12 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
-import '../../core/services/app_services.dart';
 import '../../core/theme/app_colors.dart';
-import '../../data/auth/auth_repository.dart';
 import '../main/main_shell.dart';
+import 'bloc/auth_bloc.dart';
 import 'screens/login_screen.dart';
 
-/// Кореневий екран: показує вхід або головну залежно від стану сеансу.
+/// Кореневий екран: показує вхід або головну залежно від [AuthBloc].
 ///
 /// Firebase зберігає сеанс між запусками, тому після перезавантаження
 /// сторінки користувач одразу потрапляє на головну (відновлення сеансу).
@@ -15,17 +15,12 @@ class AuthGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final auth = AppServices.auth;
-
-    return StreamBuilder<AppUser?>(
-      stream: auth.authStateChanges(),
-      initialData: auth.currentUser,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting &&
-            snapshot.data == null) {
-          return const _Splash();
-        }
-        return snapshot.data == null ? const LoginScreen() : const MainShell();
+    return BlocBuilder<AuthBloc, AuthState>(
+      buildWhen: (a, b) => a.status != b.status,
+      builder: (context, state) => switch (state.status) {
+        AuthStatus.unknown => const _Splash(),
+        AuthStatus.authenticated => const MainShell(),
+        AuthStatus.unauthenticated => const LoginScreen(),
       },
     );
   }
@@ -37,9 +32,7 @@ class _Splash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const Scaffold(
-      body: Center(
-        child: CircularProgressIndicator(color: AppColors.primary),
-      ),
+      body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
     );
   }
 }

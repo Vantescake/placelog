@@ -1,15 +1,22 @@
 import 'package:flutter/material.dart';
 
-import '../data/mock_data.dart';
+import '../../data/places/place.dart';
 import '../theme/app_colors.dart';
+import 'place_image.dart';
 import 'star_rating.dart';
 
 /// Картка закладу у списку: фото, назва, категорія · місто, оцінка.
 class PlaceCard extends StatelessWidget {
   final Place place;
   final VoidCallback? onTap;
+  final VoidCallback? onLongPress;
 
-  const PlaceCard({super.key, required this.place, this.onTap});
+  const PlaceCard({
+    super.key,
+    required this.place,
+    this.onTap,
+    this.onLongPress,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -22,20 +29,17 @@ class PlaceCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
+        onLongPress: onLongPress,
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
             children: [
-              Container(
-                width: 76,
-                height: 76,
-                decoration: BoxDecoration(
+              SizedBox.square(
+                dimension: 76,
+                child: PlaceImage(
+                  url: place.coverUrl,
+                  category: place.category,
                   borderRadius: BorderRadius.circular(14),
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: place.gradient,
-                  ),
                 ),
               ),
               const SizedBox(width: 14),
@@ -55,7 +59,9 @@ class PlaceCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${place.category} · ${place.city}',
+                      '${place.category.label} · ${place.city}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 13,
                         color: AppColors.textSecondary,
