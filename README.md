@@ -1,30 +1,43 @@
 # PlaceLog
 
-Лабораторна робота №3 з дисципліни «Кросплатформне програмування» (НУ «Львівська політехніка», ПЗ-32, Родінчук А. С.).
+Лабораторні роботи з дисципліни «Кросплатформне програмування» (НУ «Львівська політехніка», ПЗ-32, Родінчук А. С.). Варіант 24: каталог відвіданих закладів з оцінками, нотатками й фото.
 
-Варіант 24: каталог закладів і відгуків. Реалізовано базову структуру застосунку на Flutter та екрани за макетами Figma без бізнес-логіки:
+Сайт (prod): https://placelog-f78f8.web.app
 
-- вхід, реєстрація, відновлення пароля;
-- головний екран зі статистикою та нещодавно відвіданими закладами;
-- профіль користувача та зміна пароля.
+## Можливості
 
-## Запуск
+- вхід, реєстрація, відновлення й зміна пароля (Firebase Authentication);
+- заклади, оцінки й нотатки в Cloud Firestore (`users/{uid}/places`), правила доступу — `firestore.rules`;
+- фото закладів і аватари в Supabase Storage через REST API (`supabase/storage_setup.sql`);
+- керування станом на flutter_bloc;
+- середовища dev і prod, CI/CD у GitHub Actions з розгортанням на Firebase Hosting.
+
+## Середовища
+
+Параметри середовища лежать у `config/.env.dev` і `config/.env.prod` і передаються під час запуску чи збирання:
 
 ```bash
-flutter pub get
-flutter run -d chrome
+flutter run -d chrome --dart-define-from-file=config/.env.dev
+flutter run -d chrome --dart-define-from-file=config/.env.prod
+flutter build web --release --dart-define-from-file=config/.env.prod
 ```
 
-Застосунок відображається лише в мобільній ширині (до 430 px).
+| Параметр | dev | prod |
+|---|---|---|
+| `APP_ENV` | development | production |
+| `APP_NAME` | PlaceLog Dev | PlaceLog |
+| `ENABLE_LOGGING` | true (журнал BLoC) | false |
+| `ENABLE_ANALYTICS` | false | true |
 
-## Структура
+У dev у куті екрана видно стрічку «DEV», а в профілі — поточне середовище.
 
-```
-lib/
-├── main.dart          точка входу
-├── core/              тема, маршрути, тестові дані, спільні віджети (core/widgets)
-└── features/          екрани: auth, home, profile, main (нижня навігація)
-```
+## CI/CD
+
+`.github/workflows/flutter_ci_cd.yml`: checkout → Flutter → `pub get` → `analyze` → `test` → `build web` → артефакт → Firebase Hosting.
+
+- push у `main` — конфігурація prod, канал `live`;
+- pull request — конфігурація dev, лише перевірка й збірка;
+- ручний запуск — вибір dev (канал preview `dev`) або prod.
 
 ## Перевірка
 
