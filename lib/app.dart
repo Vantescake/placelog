@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'core/config/app_config.dart';
 import 'core/routes/app_routes.dart';
 import 'core/services/app_services.dart';
 import 'core/theme/app_theme.dart';
@@ -94,7 +95,7 @@ class PlaceLogApp extends StatelessWidget {
     // компонентів: календаря, підказок, кнопок діалогів.
     return BlocBuilder<SettingsCubit, AppLanguage>(
       builder: (context, language) => MaterialApp(
-        title: 'PlaceLog',
+        title: AppConfig.appName,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.dark,
         locale: language.locale,
@@ -104,7 +105,18 @@ class PlaceLogApp extends StatelessWidget {
         routes: AppRoutes.routes,
         onGenerateRoute: AppRoutes.onGenerateRoute,
         navigatorObservers: AppServices.analytics.navigatorObservers,
-        builder: (context, child) => MobileFrame(child: child!),
+        // У dev у куті екрана видно стрічку DEV — так одразу зрозуміло,
+        // з якою конфігурацією запущено застосунок.
+        builder: (context, child) => MobileFrame(
+          child: AppConfig.isProduction
+              ? child!
+              : Banner(
+                  message: AppConfig.environment.shortName.toUpperCase(),
+                  location: BannerLocation.topEnd,
+                  color: const Color(0xFF2F8A5F),
+                  child: child!,
+                ),
+        ),
       ),
     );
   }

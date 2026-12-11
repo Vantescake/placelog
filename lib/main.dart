@@ -2,10 +2,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:sentry_flutter/sentry_flutter.dart';
 
 import 'app.dart';
+import 'core/config/app_config.dart';
 import 'core/config/sentry_config.dart';
+import 'core/services/app_bloc_observer.dart';
 import 'core/services/app_services.dart';
 import 'data/analytics/analytics_service.dart';
 import 'data/auth/firebase_auth_repository.dart';
@@ -21,7 +24,8 @@ Future<void> main() async {
   // (зокрема під час запуску) потрапляють у Sentry.
   await SentryFlutter.init((options) {
     options.dsn = SentryConfig.dsn;
-    options.environment = 'lab6';
+    // Помилки dev і prod розділяються в Sentry за середовищем.
+    options.environment = AppConfig.environment.name;
     options.sendDefaultPii = false;
   }, appRunner: _startApp);
 }
@@ -37,7 +41,13 @@ Future<void> _startApp() async {
   );
 
   final preferences = await AppPreferences.load();
-  AppServices.analytics = AnalyticsService(FirebaseAnalytics.instance);
+
+  // Параметри середовища з --dart-define-from-file (config/.env.dev|prod).
+  debugPrint(AppConfig.describe());
+  if (AppConfig.enableLogging) Bloc.observer = const AppBlocObserver();
+  AppServices.analytics = AppConfig.enableAnalytics
+      ? AnalyticsService(FirebaseAnalytics.instance)
+      : const AnalyticsService.disabled();
 
   runApp(
     SentryWidget(

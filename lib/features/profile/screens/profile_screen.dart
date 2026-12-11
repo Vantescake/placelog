@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../core/config/app_config.dart';
 import '../../../core/routes/app_routes.dart';
 import '../../../core/services/image_picker_service.dart';
 import '../../../core/theme/app_colors.dart';
@@ -190,6 +191,10 @@ class _ProfileFormState extends State<_ProfileForm> {
                     SettingsTile(
                       title: 'Змінити пароль',
                       onTap: _openChangePassword,
+                    ),
+                    SettingsTile(
+                      title: 'Середовище',
+                      value: AppConfig.environment.name,
                     ),
                     SettingsTile(
                       title: 'Мова',

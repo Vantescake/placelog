@@ -1,0 +1,109 @@
+# CI/CD PlaceLog: перевірка, збирання Flutter Web і розгортання
+# на Firebase Hosting.
+#
+# Коли запускається:
+#   - push у main            → конфігурація prod → сайт (канал live);
+#   - pull request у main    → конфігурація dev  → лише перевірка й збірка;
+#   - вручну (Run workflow)  → вибір dev або prod; dev іде в канал preview «dev».
+name: Flutter CI/CD (Web → Firebase Hosting)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Конфігурація збірки (config/.env.<environment>)
+        type: choice
+        options: [prod, dev]
+        default: prod
+
+permissions:
+  contents: read
+  checks: write
+  pull-requests: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FLUTTER_VERSION: '3.47.4'
+
+jobs:
+  build:
+    name: Analyze, test and build web
+    runs-on: ubuntu-latest
+    outputs:
+      app_env: ${{ steps.env.outputs.app_env }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select environment
+        id: env
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            APP_ENV="${{ inputs.environment }}"
+          elif [ "${{ github.event_name }}" = "pull_request" ]; then
+            APP_ENV=dev
+          else
+            APP_ENV=prod
+          fi
+          echo "app_env=$APP_ENV" >> "$GITHUB_OUTPUT"
+          echo "### Конфігурація: \`config/.env.$APP_ENV\`" >> "$GITHUB_STEP_SUMMARY"
+          cat "config/.env.$APP_ENV" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install Flutter ${{ env.FLUTTER_VERSION }}
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Static analysis
+        run: flutter analyze
+
+      - name: Tests
+        run: flutter test
+
+      - name: Build web (${{ steps.env.outputs.app_env }})
+        run: >
+          flutter build web --release
+          --dart-define-from-file=config/.env.${{ steps.env.outputs.app_env }}
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: placelog-web-${{ steps.env.outputs.app_env }}
+          path: build/web
+          retention-days: 14
+
+  deploy:
+    name: Deploy to Firebase Hosting
+    needs: build
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (firebase.json)
+        uses: actions/checkout@v4
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: placelog-web-${{ needs.build.outputs.app_env }}
+          path: build/web
+
+      - name: Deploy
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PLACELOG_F78F8 }}
+          projectId: placelog-f78f8
+          # prod → основний сайт; dev → окремий канал попереднього перегляду
+          channelId: ${{ needs.build.outputs.app_env == 'prod' && 'live' || 'dev' }}
